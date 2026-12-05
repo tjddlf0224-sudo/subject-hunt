@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>시대 가르기</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Hahmlet:wght@700;800&display=swap" rel="stylesheet">
+<style>
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; word-break: keep-all; overflow-wrap: break-word; }
+  html, body { margin:0; padding:0; width:100%; height:100%; overflow:hidden; overscroll-behavior:none; background:#2a1d10;
+    font-family:"Gowun Batang",serif; touch-action:manipulation; -webkit-user-select:none; user-select:none; }
+  img { -webkit-touch-callout:none; -webkit-user-drag:none; }
+  #tr-ov .tr-x, #tr-ov .tr-plus, #tr-ov .tr-wk { display:none !important; }
+
+  /* 준비·대기 화면 */
+  #tr-ov .sh-panel { max-width:calc(var(--u)*600); padding:calc(var(--u)*16) calc(var(--u)*40) calc(var(--u)*18); gap:calc(var(--u)*6); margin-top:calc(var(--u)*40); }
+  #tr-ov .sh-panel p { margin:0; font-size:calc(var(--u)*19); line-height:1.45; text-align:center; color:#3b2a17; }
+  #tr-ov .sh-panel p b { color:#b0352a; }
+  #tr-ov .sh-panel p.sm { font-size:calc(var(--u)*14.5); color:#5b4325; }
+  #tr-ov .sh-pill { margin-top:calc(var(--u)*4); padding:calc(var(--u)*7) calc(var(--u)*24); border-radius:99px; background:#3a2614; border:calc(var(--u)*2.5) solid #c9a24a;
+    color:#ffe39a; font:800 calc(var(--u)*17) Hahmlet,serif; animation:tr-breath 1.6s infinite; }
+
+  /* 결과 화면: 왼쪽 점수·등급, 오른쪽 통계 + 안내 */
+  #tr-ov .tr-res.on { gap:calc(var(--u)*34); padding:calc(var(--u)*20) calc(var(--u)*50); align-items:center; justify-content:center; }
+  #tr-ov .sh-l { width:calc(var(--u)*300); }
+  #tr-ov .sh-r { width:calc(var(--u)*280); display:flex; flex-direction:column; gap:calc(var(--u)*14); align-items:stretch; }
+  #tr-ov .sh-l .tr-panel { padding-top:calc(var(--u)*22); padding-bottom:calc(var(--u)*16); gap:calc(var(--u)*6); }
+  #tr-ov .sh-l .tr-big { font-size:calc(var(--u)*68); }
+  #tr-ov .sh-r .tr-stats { margin-top:0; gap:calc(var(--u)*8); }
+  #tr-ov .sh-r .tr-stats div { font-size:calc(var(--u)*18); padding:calc(var(--u)*7) calc(var(--u)*18); }
+  #tr-ov .sh-note { text-align:center; padding:calc(var(--u)*10) calc(var(--u)*14); border-radius:calc(var(--u)*12); background:#3a2614; border:calc(var(--u)*3) solid #c9a24a;
+    color:#ffe39a; font:800 calc(var(--u)*22) Hahmlet,serif; animation:tr-breath 1.8s infinite; }
+  /* 12/3 전광판 시연(?demo=1): 강사님이 맥북 마우스로 직접 해 보이는 판 — 기록 없음 */
+  #tr-ov .sh-demo { cursor:pointer; font:900 calc(var(--u)*22) inherit; color:#3a2208; background:linear-gradient(#ffe39a,#e8b04a); border:calc(var(--u)*3) solid #7a4a12; border-radius:99px;
+    padding:calc(var(--u)*9) calc(var(--u)*34); box-shadow:0 calc(var(--u)*4) 0 #6b3a00; margin-top:calc(var(--u)*6); animation:none; }
+  #tr-ov .sh-demo[disabled] { opacity:.55; cursor:default; }
+</style>
+</head>
+<body>
+<script>
+/* 부모 게임용 안전 스텁 — 서버·광고·로그인·기록 전부 없음 */
+window.Telemetry = { canSend: function(){ return false; } };
+var TEST = /[?&]test=1\b/.test(location.search);
+if (TEST) window.__esMsgs = [];
+var DEMO = /[?&]demo=1\b/.test(location.search);
+if (DEMO) {   // arcade.js 는 끝날 때 __esMsgs 에도 넣어 준다 → 그걸 듣고 '다시 해 보기'
+  window.__esMsgs = []; window.__esMsgs.push = function (o) { Array.prototype.push.call(this, o); try { window.esDemoMsg && window.esDemoMsg(o); } catch (e) {} return this.length; };
+  var esPt = 0; ['pointermove', 'pointerdown'].forEach(function (ev) { document.addEventListener(ev, function () { if (Date.now() - esPt > 400) { esPt = Date.now(); try { window.top.postMessage({ smhPtr: 1 }, '*'); window.parent.postMessage({ smhPtr: 1 }, '*'); } catch (e) {} } }, true); });   /* 전광판 조작판 깨우기 */
+  window.addEventListener('keydown', function (e) { if ((e.key === 'PageDown' || e.key === 'PageUp') && window.top !== window) { e.preventDefault(); try { window.top.postMessage({ smhKey: e.key === 'PageDown' ? 'next' : 'prev' }, '*'); } catch (x) {} } });   /* 프레젠터는 강의 화면 넘기기 */
+}
+function esPost(o){
+  try { if (window.__esMsgs) window.__esMsgs.push(o); } catch(e){}
+  try { if (window.parent && window.parent !== window) window.parent.postMessage(o, '*'); } catch(e){}
+}
+</script>
+<script src="assets/minibgm.js"></script>
+<script src="assets/arcade.js"></script>
+<script src="assets/data/es_sets.js"></script>
+<script src="assets/erasort.js"></script>
+<script>
+(function(){
+  'use strict';
+  var imgs = ['hanji','tr_bg','tr_card','tr_seal','btn_gold','btn_cream','rib_red','es_arrow','es_ban_red','es_ban_blue','es_entry','tl_flame','tl_hourglass','tr_fever']
+    .map(function(n){ return 'assets/ui/' + n + '.webp'; }).concat(['assets/player/battle.png']);
+  function load(src){ return new Promise(function(res){ var i = new Image(); i.onload = i.onerror = function(){ res(); }; i.src = src; }); }
+  var cards = [];
+  (window.ES_SETS || []).forEach(function(s){ if (s.lv === 1) s.cards.forEach(function(c){ if (c.k && cards.indexOf(c.k) < 0 && c.lv === 1) cards.push(c.k); }); });
+  cards = cards.slice(0, 40);
+  var rest = [];
+  (window.ES_SETS || []).forEach(function(s){ s.cards.forEach(function(c){ if (c.k && cards.indexOf(c.k) < 0 && rest.indexOf(c.k) < 0) rest.push(c.k); }); });
+  var fonts = (document.fonts && document.fonts.load) ? Promise.race([
+    Promise.all([document.fonts.load('800 20px Hahmlet', '시대가르기'), document.fonts.load('700 20px "Gowun Batang"', '시대가르기')]).catch(function(){}),
+    new Promise(function(r){ setTimeout(r, 3000); })]) : Promise.resolve();
+
+  Arcade.prep();   // 로드 중에도 바탕 화면이 보이도록 바로 준비 화면
+  Promise.all([fonts].concat(imgs.map(load), cards.map(function(k){ return load('assets/cards/' + k + '.webp'); }))).then(function(){
+    esPost({ es: 'ready' });
+    if (DEMO) demoReady();
+    // 나머지 카드는 틈틈이
+    var i = 0; (function next(){ if (i >= rest.length) return; var batch = rest.slice(i, i + 6); i += 6; Promise.all(batch.map(function(k){ return load('assets/cards/' + k + '.webp'); })).then(function(){ setTimeout(next, 150); }); })();
+  });
+
+  window.addEventListener('message', function(ev){
+    var d = ev.data; if (!d || typeof d !== 'object' || !d.es) return;
+    if (d.es === 'prep') Arcade.prep();
+    else if (d.es === 'start') Arcade.syncStart('es', Date.now() + (+d.inMs || 0));
+    else if (d.es === 'stop') Arcade.stop();
+  });
+
+  if (TEST){ setTimeout(function(){ Arcade.syncStart('es', Date.now() + 2200); }, 4000); }
+
+  /* 전광판 시연: 준비 화면 알약 → [▶ 시연 시작], 끝나면 [↻ 다시 해 보기] (서버·기록 없음) */
+  function demoPill(){ var p = document.querySelector('#tr-ov .sh-pill'); if (!p) return null;
+    var b = document.createElement('button'); b.className = 'sh-demo'; b.id = 'esdemo'; p.replaceWith(b); return b; }
+  var demoStopT = 0;
+  function demoReady(){ var b = document.getElementById('esdemo') || demoPill(); if (!b) return; b.disabled = false; b.textContent = '▶ 시연 시작';
+    b.onclick = function(){ b.disabled = true; Arcade.syncStart('es', Date.now() + 2000); clearTimeout(demoStopT); demoStopT = setTimeout(function(){ Arcade.stop(); }, 2000 + 60000); }; }
+  if (DEMO){ var b0 = demoPill(); if (b0){ b0.disabled = true; b0.textContent = '불러오는 중…'; } }
+  window.esDemoMsg = function(o){ if (!o || o.es !== 'done') return; clearTimeout(demoStopT);
+    setTimeout(function(){ var n = document.querySelector('#tr-ov .sh-note'); if (!n) return; var b = document.createElement('button'); b.className = 'sh-demo'; b.textContent = '↻ 다시 해 보기';
+      b.onclick = function(){ location.reload(); }; n.replaceWith(b); }, 50); };
+})();
+</script>
+</body>
+</html>
